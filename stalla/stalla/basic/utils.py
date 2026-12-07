@@ -1,4 +1,18 @@
+"""
+stalla: utils.py
+
+Copyright (C) 2025 Erwin R. Komen
+Author: Erwin R. Komen <erwin.komen@ru.nl>
+URL:    <https://github.com/tsg-humlab/RU-stalla>
+For licence information, see LICENSE.txt
+"""
 import sys
+from django.conf import settings
+from django import http
+from django.core.servers import basehttp
+from django.shortcuts import redirect
+from django.urls import reverse, is_valid_path
+
 
 class ErrHandle:
     """Error handling"""
@@ -49,3 +63,7 @@ class ErrHandle:
 
     def get_error_stack(self):
         return " ".join(self.loc_errStack)
+
+
+
+

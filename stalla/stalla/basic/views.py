@@ -768,6 +768,7 @@ def listhelp(request):
     # Return this response
     return JsonResponse(data)
 
+
 class BasicList(ListView):
     """Basic listview
     
