@@ -576,6 +576,8 @@ class Status(models.Model):
                 self.history = json.dumps(lstHistory)
             # Need to save at any rate
             self.save()
+            # Record the status in the log
+            oErr.Status(sStatus)
         except:
             msg = oErr.get_error_message()
             oErr.DoError("status.set")
@@ -1290,6 +1292,8 @@ class Werkstuk(models.Model):
                               onbekend="unkn")
         lstQ = {}
         try:
+            # Add more names
+            materiaal_abbr["eikenhout en walnoothout"] = "eikw"
             # The nature of [lstQ] depends on whether we are creating something new or not
             if not self is None:
                 lstQ = False
@@ -1386,9 +1390,11 @@ class Werkstuk(models.Model):
                         self.soort = obj
                         lstQ = True
             elif path == "materiaal":
-                # Only three choices recognized
+                # Only a limited number of choices recognized!!!!
                 materiaal = oWerkstuk.get("materiaal")
-                abbr = materiaal_abbr[materiaal.lower()]
+                abbr = materiaal_abbr.get(materiaal.lower())
+                if abbr is None:
+                    abbr = "unkn" # Onbekend
                 # Set the value
                 if self == None:
                     lstQ['materiaal'] = abbr
