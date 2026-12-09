@@ -218,6 +218,17 @@ def get_helptext(name):
 def custom_add(oWerkstuk, cls, idfield, addonly=False, **kwargs):
     """Add or change a werkstuk according to the specifications provided"""
 
+    def log_change(path, str_from, str_to):
+        """Log the change appropriately"""
+
+        oErr = ErrHandle()
+        try:
+            oErr.Status("custom_add change {} from {} into {}".format(path, str_from[:10], str_to[:10] ))
+        except:
+            msg = oErr.get_error_message()
+            oErr.DoError("custom_add/log_change")
+        return True
+
     oErr = ErrHandle()
     manu = None
     lst_msg = []
@@ -272,7 +283,8 @@ def custom_add(oWerkstuk, cls, idfield, addonly=False, **kwargs):
                         if path == "lit_paralel":
                             iStop = 1
                         # Log change
-                        oErr.Status("custom_add change {} from {} into {}".format(path,getattr(obj,path), value ))
+                        # oErr.Status("custom_add change {} from {} into {}".format(path,getattr(obj,path), value ))
+                        log_change(path, getattr(obj,path), value )
                         # Perform the change
                         setattr(obj, path, value)
                         bNeedsSaving = True
@@ -293,7 +305,8 @@ def custom_add(oWerkstuk, cls, idfield, addonly=False, **kwargs):
                         lstQ[path] = value
                     elif getattr(obj,path) != value:
                         # Log change
-                        oErr.Status("custom_add change {} from {} into {}".format(path,getattr(obj,path), value ))
+                        #oErr.Status("custom_add change {} from {} into {}".format(path,getattr(obj,path), value ))
+                        log_change(path, getattr(obj,path), value )
                         # Perform the change
                         setattr(obj, path, value)
                         bNeedsSaving = True
@@ -312,7 +325,8 @@ def custom_add(oWerkstuk, cls, idfield, addonly=False, **kwargs):
                                 org = getattr(obj,path)
                                 original = "None" if org is None else org.id
                                 target = "None" if instance is None else instance.id
-                                oErr.Status("custom_add change {} from {} into {}".format(path, original, target ))
+                                # oErr.Status("custom_add change {} from {} into {}".format(path, original, target ))
+                                log_change(path, original, target )
                                 # Perform the change
                                 setattr(obj, path, instance)
                                 bNeedsSaving = True
@@ -559,7 +573,7 @@ class Status(models.Model):
         # Only now provide the status
         return self.status
 
-    def set(self, sStatus, oCount = None, msg = None):
+    def set(self, sStatus, oCount = None, msg = None, bLog = False):
         oErr = ErrHandle()
         try:
             self.status = sStatus
@@ -576,8 +590,10 @@ class Status(models.Model):
                 self.history = json.dumps(lstHistory)
             # Need to save at any rate
             self.save()
-            # Record the status in the log
-            oErr.Status(sStatus)
+            if bLog:
+                # Log what we are doing
+                msg = "" if msg is None else msg
+                oErr.Status("{}: {}".format(sStatus, msg))
         except:
             msg = oErr.get_error_message()
             oErr.DoError("status.set")
@@ -1864,13 +1880,13 @@ class Werkstuk(models.Model):
 
             # We are saving this file
             oBack['file'] = "loaded JSON"
-            oStatus.set("loaded", oBack)
+            oStatus.set("loaded", oBack, bLog=True)
 
             # Pre-load taglist
             taglist = [{"id": x.id, "name": x.name, "field": x.field} for x in Tag.objects.all()]
 
             # (1) Read the 'object' table with new werkstukken
-            oStatus.set("tables 1", {'table': 'object'})
+            oStatus.set("tables 1", {'table': 'object'}, bLog=True)
             if "object" not in lst_skip:
                 count = 0
                 # Read the 
@@ -1883,7 +1899,7 @@ class Werkstuk(models.Model):
                         custom_add(oRow, Werkstuk, "objectid")
 
             # (2) Read the 'iconclass' objects
-            oStatus.set("tables 2", {'table': 'iconclass'})
+            oStatus.set("tables 2", {'table': 'iconclass'}, bLog=True)
             if "iconclass" not in lst_skip:
                 count = 0
                 bAddOnly = (IconClass.objects.count() == 0)
@@ -1896,7 +1912,7 @@ class Werkstuk(models.Model):
                         custom_add(oRow, IconClass, "iconclassID")
 
             # (3) Read the 'Kunstenaar' objects
-            oStatus.set("tables 3", {'table': 'Kunstenaar'})
+            oStatus.set("tables 3", {'table': 'Kunstenaar'}, bLog=True)
             if "Kunstenaar" not in lst_skip:
                 count = 0
                 bAddOnly = (Kunstenaar.objects.count() == 0)
@@ -1909,7 +1925,7 @@ class Werkstuk(models.Model):
                         custom_add(oRow, Kunstenaar, "KunstenaarID")
 
             # (4) Read the 'literatuur' objects
-            oStatus.set("tables 4", {'table': 'literatuur'})
+            oStatus.set("tables 4", {'table': 'literatuur'}, bLog=True)
             if "literatuur" not in lst_skip:
                 count = 0
                 bAddOnly = (Literatuur.objects.count() == 0)
@@ -1924,7 +1940,7 @@ class Werkstuk(models.Model):
             # Update many-to-many relations
 
             # (1) the Tags per object
-            oStatus.set("tables 5", {'table': 'tags'})
+            oStatus.set("tables 5", {'table': 'tags'}, bLog=True)
             if "tags" not in lst_skip:
                 count = 0
                 addonly = (WerkstukTag.objects.count() == 0)
@@ -1958,7 +1974,7 @@ class Werkstuk(models.Model):
                         WerkstukTag.objects.filter(werkstuk_id=werkstuk_id, tag_id=tag_id).delete()
 
             # (2) Read the 'iconclassnotatie' objects
-            oStatus.set("tables 6", {'table': 'iconclassnotatie'})
+            oStatus.set("tables 6", {'table': 'iconclassnotatie'}, bLog=True)
             if "iconclassnotatie" not in lst_skip:
                 count = 0
                 bAddOnly = (Iconclassnotatie.objects.count() == 0)
@@ -1990,7 +2006,7 @@ class Werkstuk(models.Model):
                         Werkstuk.custom_m2m(oRow, IconClass, Iconclassnotatie, "werkstuk_iconclass", "iconclass")
 
             # (3) Read the 'Kunstenaarnotatie' objects
-            oStatus.set("tables 7", {'table': 'Kunstenaarnotatie'})
+            oStatus.set("tables 7", {'table': 'Kunstenaarnotatie'}, bLog=True)
             if "Kunstenaarnotatie" not in lst_skip:
                 count = 0
                 bAddOnly = (Kunstenaarnotatie.objects.count() == 0)
@@ -2023,7 +2039,7 @@ class Werkstuk(models.Model):
 
 
             # (4) Read the 'literatuurverwijzing' objects
-            oStatus.set("tables 8", {'table': 'literatuurverwijzing'})
+            oStatus.set("tables 8", {'table': 'literatuurverwijzing'}, bLog=True)
             if "literatuurverwijzing" not in lst_skip:
                 count = 0
                 bAddOnly = (Literatuurverwijzing.objects.count() == 0)
