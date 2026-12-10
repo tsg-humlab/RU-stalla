@@ -68,6 +68,11 @@ class Address(models.Model):
 
         return bResult
 
+    def get_client_ip(request):
+        # Use REMOTE_ADDR directly unless you trust a proxy header configured by your server
+        sBack = request.META.get('REMOTE_ADDR')
+        return sBack
+
     def is_blocked(ip, request):
         """Check if an IP address is blocked or not"""
 
@@ -100,6 +105,23 @@ class Address(models.Model):
             oErr.DoError("Address/is_blocked")
 
         return bResult
+
+    def rate_limiting(request):
+        """Check if the address exceeds the request limit"""
+
+        oErr = ErrHandle()
+        try:
+            if getattr(request, 'limited', False):
+                ip = Address.get_client_ip(request)
+                if ip != "127.0.0.1":
+                    # Add this address to the blocked ones
+                    Address.add_address(ip, request, "Exceeds request limit")
+                    oErr.Status("WARNING: black-listing ip [{}], since it has too many requests per second".format(ip))
+        except:
+            msg = oErr.get_error_message()
+            oErr.DoError("Address/rate-limiting")
+        return True
+
 
 
 class UserSearch(models.Model):

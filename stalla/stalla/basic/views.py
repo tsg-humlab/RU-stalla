@@ -22,6 +22,11 @@ from django.views.generic.base import RedirectView
 from django.views.generic import ListView, View
 from django.utils.translation import activate
 
+# ============== rate-limiting =======================
+from django.utils.decorators import method_decorator
+from django_ratelimit.decorators import ratelimit
+# ====================================================
+
 import json
 import fnmatch
 import os
@@ -36,6 +41,7 @@ from datetime import datetime
 
 # provide error handling
 from .utils import ErrHandle
+from ..utils import Address
 
 from stalla.basic.models import UserSearch, ViewInfo, UserHelp
 
@@ -1443,7 +1449,11 @@ class BasicDetails(DetailView):
     language = ""
     lst_typeahead = []
 
+    @method_decorator(ratelimit(key="ip", rate='2/s', block=False, method='GET'))
     def get(self, request, pk=None, *args, **kwargs):
+        # Look at rate limiting
+        Address.rate_limiting(request)
+
         # Initialisation
         data = {'status': 'ok', 'html': '', 'statuscode': ''}
         # always do this initialisation to get the object
