@@ -32,6 +32,7 @@ print("Database directory: {}".format(WRITABLE_DIR), file=sys.stderr)
 
 MEDIA_DIR = os.path.abspath(os.path.join(WRITABLE_DIR, "../media/"))
 
+USE_REDIS = True
 APP_PREFIX = ""
 if "d:" in WRITABLE_DIR or "D:" in WRITABLE_DIR or "c:" in WRITABLE_DIR or "C:" in WRITABLE_DIR or bUseTunnel:
     APP_PREFIX = ""
@@ -113,13 +114,32 @@ TEMPLATES = [
     },
 ]
 
-CACHES = {
-    'default': {
-        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
-        'LOCATION': 'unique-snowflake',
-        'TIMEOUT': None,
+# Caching
+if USE_REDIS:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": "redis://127.0.0.1:7779/1",
+            "TIMEOUT": None,
+            "OPTIONS": { "CLIENT_CLASS": "django_redis.client.DefaultClient", }
+            },
+        "select2": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": "redis://127.0.0.1:7779/2",
+            "TIMEOUT": None,
+            "OPTIONS": { "CLIENT_CLASS": "django_redis.client.DefaultClient", }
+            }
+        }
+    # Set the cache backend to select2
+    SELECT2_CACHE_BACKEND = 'select2'
+else:
+    CACHES = {
+        'default': {
+            'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+            'LOCATION': 'unique-snowflake',
+            'TIMEOUT': None,
+        }
     }
-}
 
 WSGI_APPLICATION = 'stalla.wsgi.application'
 # Database

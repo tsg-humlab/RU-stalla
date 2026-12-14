@@ -55,17 +55,29 @@ class Address(models.Model):
                 # Check if it is on there already
                 obj = Address.objects.filter(ip=ip).first()
                 if obj is None:
-                    # It is not on there, so continue
-                    path = request.path
-                    get = request.POST if request.POST else request.GET
-                    body = json.dumps(get)
-                    obj = Address.objects.create(ip=ip, path=path, body=body, reason=reason)
-
+                    with transaction.atomic():
+                        # It is not on there, so continue
+                        path = request.path
+                        get = request.POST if request.POST else request.GET
+                        body = json.dumps(get)
+                        obj = Address.objects.create(ip=ip, path=path, body=body, reason=reason)
+                        if obj:
+                            oErr.Status("add_address: obj={}, ip={}".format(obj.id, ip))
+                        else:
+                            oErr.Status("add_address: ip={} - FAILED OBJ".format(ip))
+                else:
+                    oErr.Status("add_address: already there")
         except:
             msg = oErr.get_error_message()
             oErr.DoError("Address/add_address")
             bResult = False
 
+        return bResult
+
+    def existing(ip):
+        oErr = ErrHandle()
+        bResult = Address.objects.filter(ip=ip).exists()
+        oErr.Status("existing: ip=[{}]".format(ip))        
         return bResult
 
     def get_client_ip(request):
@@ -113,7 +125,8 @@ class Address(models.Model):
         try:
             if getattr(request, 'limited', False):
                 ip = Address.get_client_ip(request)
-                if ip != "127.0.0.1":
+                oErr.Status("rate_limiting: check [{}]".format(ip))
+                if ip != "127.0.0.1" and not Address.existing(ip):
                     # Add this address to the blocked ones
                     Address.add_address(ip, request, "Exceeds request limit")
                     oErr.Status("WARNING: black-listing ip [{}], since it has too many requests per second".format(ip))
