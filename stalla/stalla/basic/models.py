@@ -102,7 +102,7 @@ class Address(models.Model):
             ]
         try:
             # Check if it is on there already
-            obj = Address.objects.filter(ip=ip).first()
+            obj = Address.objects.filter(ip__contains=ip).first()
             if obj is None:
                 # Double check
                 path = request.path.lower()
