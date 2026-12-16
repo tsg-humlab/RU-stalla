@@ -81,8 +81,13 @@ class Address(models.Model):
         return bResult
 
     def get_client_ip(request):
+        sBack = "unknown"
         # Use REMOTE_ADDR directly unless you trust a proxy header configured by your server
-        sBack = request.META.get('REMOTE_ADDR')
+        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
+        if x_forwarded_for:
+            sBack = x_forwarded_for.split(',')[-1].strip()
+        else:
+            sBack = request.META.get('REMOTE_ADDR')
         return sBack
 
     def is_blocked(ip, request):
